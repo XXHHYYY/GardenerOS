@@ -10,8 +10,11 @@ use riscv::register::{
     stvec::{self, TrapMode},
 };
 
-use crate::batch::run_next_app;
 use crate::syscall::syscall;
+use crate::task::{
+    current_task_id,
+    exit_current_and_run_next,
+};
 
 global_asm!(include_str!("trap.S"));
 
@@ -47,21 +50,23 @@ pub fn trap_handler(cx: &mut TrapContext) -> &mut TrapContext {
         Trap::Exception(Exception::StoreFault)
         | Trap::Exception(Exception::StorePageFault) => {
             println!(
-                "[kernel] StoreFault: sepc={:#x}, stval={:#x}",
+                "[kernel] task {} StoreFault: sepc={:#x}, stval={:#x}",
+                current_task_id(),
                 cx.sepc,
                 value
             );
 
-            run_next_app();
+            exit_current_and_run_next();
         }
 
         Trap::Exception(Exception::IllegalInstruction) => {
             println!(
-                "[kernel] IllegalInstruction: sepc={:#x}",
+                "[kernel] task {} IllegalInstruction: sepc={:#x}",
+                current_task_id(),
                 cx.sepc
             );
 
-            run_next_app();
+            exit_current_and_run_next();
         }
 
         _ => {

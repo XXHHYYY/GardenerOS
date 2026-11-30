@@ -14,10 +14,9 @@
     .align 2
 
 __alltraps:
-    # 切换到内核栈
+    # 切换到当前任务的内核栈
     csrrw sp, sscratch, sp
 
-    # 为TrapContext分配272字节
     addi sp, sp, -34*8
 
     sd x1, 1*8(sp)
@@ -30,7 +29,7 @@ __alltraps:
         .set n, n+1
     .endr
 
-    # 保存CSR
+    # 保存状态和返回地址
     csrr t0, sstatus
     csrr t1, sepc
 
@@ -45,8 +44,7 @@ __alltraps:
     call trap_handler
 
 __restore:
-    mv sp, a0
-
+    # 此时sp已指向Trap上下文
     ld t0, 32*8(sp)
     ld t1, 33*8(sp)
     ld t2, 2*8(sp)
