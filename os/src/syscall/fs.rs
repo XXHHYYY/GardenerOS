@@ -1,9 +1,10 @@
 const FD_STDOUT: usize = 1;
 
-const APP_BASE_ADDRESS: usize = 0x80400000;
-const APP_SIZE_LIMIT: usize = 0x20000;
-
-pub fn sys_write(fd: usize, buf: *const u8, len: usize) -> isize {
+pub fn sys_write(
+    fd: usize,
+    buf: *const u8,
+    len: usize,
+) -> isize {
     if fd != FD_STDOUT {
         return -1;
     }
@@ -12,20 +13,13 @@ pub fn sys_write(fd: usize, buf: *const u8, len: usize) -> isize {
         return 0;
     }
 
-    let start = buf as usize;
+    let task_id = crate::task::current_task_id();
 
-    let end = match start.checked_add(len) {
-        Some(end) => end,
-        None => return -1,
-    };
-
-    // 输出缓冲区应位于用户应用或用户栈中
-    let in_app = start >= APP_BASE_ADDRESS
-        && end <= APP_BASE_ADDRESS + APP_SIZE_LIMIT;
-
-    let in_stack = crate::batch::is_user_stack_range(start, end);
-
-    if !in_app && !in_stack {
+    if !crate::loader::is_user_buffer(
+        task_id,
+        buf as usize,
+        len,
+    ) {
         return -1;
     }
 

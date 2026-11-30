@@ -1,4 +1,4 @@
-use riscv::register::sstatus::{self, Sstatus, SPP};
+use riscv::register::sstatus::{self, Sstatus};
 
 #[repr(C)]
 pub struct TrapContext {
@@ -12,19 +12,22 @@ impl TrapContext {
         self.x[2] = sp;
     }
 
-    pub fn app_init_context(entry: usize, sp: usize) -> Self {
-        let mut sstatus = sstatus::read();
+    pub fn app_init_context(
+        entry: usize,
+        sp: usize,
+    ) -> Self {
+        unsafe {
+            sstatus::set_spp(sstatus::SPP::User);
+        }
 
-        sstatus.set_spp(SPP::User);
-
-        let mut cx = Self {
+        let mut context = Self {
             x: [0; 32],
-            sstatus,
+            sstatus: sstatus::read(),
             sepc: entry,
         };
 
-        cx.set_sp(sp);
+        context.set_sp(sp);
 
-        cx
+        context
     }
 }
