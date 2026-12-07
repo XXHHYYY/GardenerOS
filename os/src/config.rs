@@ -5,3 +5,6 @@ pub const MAX_APP_NUM: usize = 4;
 
 pub const APP_BASE_ADDRESS: usize = 0x80400000;
 pub const APP_SIZE_LIMIT: usize = 0x20000;
+
+// 与设备树的timebase-frequency一致
+pub const CLOCK_FREQ: usize = 10_000_000;

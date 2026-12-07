@@ -17,7 +17,12 @@ impl TrapContext {
         sp: usize,
     ) -> Self {
         unsafe {
+            // 内核初始化时关闭S态中断
+            sstatus::clear_sie();
+
+            // sret后进入用户态，并恢复中断使能
             sstatus::set_spp(sstatus::SPP::User);
+            sstatus::set_spie();
         }
 
         let mut context = Self {
