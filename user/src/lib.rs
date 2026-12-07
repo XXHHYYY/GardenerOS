@@ -19,6 +19,10 @@ pub fn yield_() -> isize {
     syscall::sys_yield()
 }
 
+pub fn get_time() -> isize {
+    syscall::sys_get_time()
+}
+
 fn clear_bss() {
     extern "C" {
         fn start_bss();
