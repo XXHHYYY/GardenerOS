@@ -1,18 +1,10 @@
 TARGET := riscv64gc-unknown-none-elf
-MODE := release
-
-KERNEL_ELF := target/$(TARGET)/$(MODE)/os
-KERNEL_BIN := $(KERNEL_ELF).bin
-
+ELF := target/$(TARGET)/release/os
+BIN := $(ELF).bin
 BOOTLOADER := ../bootloader/opensbi.bin
-KERNEL_ENTRY_PA := 0x80200000
-
-OBJCOPY := rust-objcopy --binary-architecture=riscv64
-OBJDUMP := rust-objdump --arch-name=riscv64
 
 .DEFAULT_GOAL := build
-
-.PHONY: build user kernel run clean disasm
+.PHONY: user kernel build run clean
 
 user:
 	$(MAKE) -C ../user build
@@ -21,19 +13,11 @@ kernel: user
 	cargo build --release
 
 build: kernel
-	$(OBJCOPY) $(KERNEL_ELF) --strip-all -O binary $(KERNEL_BIN)
+	rust-objcopy --binary-architecture=riscv64 $(ELF) --strip-all -O binary $(BIN)
 
 run: build
-	qemu-system-riscv64 \
-		-machine virt \
-		-smp 1 \
-		-nographic \
-		-bios $(BOOTLOADER) \
-		-device loader,file=$(KERNEL_BIN),addr=$(KERNEL_ENTRY_PA)
+	qemu-system-riscv64 -machine virt -m 128M -smp 1 -nographic -bios $(BOOTLOADER) -device loader,file=$(BIN),addr=0x80200000
 
 clean:
 	cargo clean
 	$(MAKE) -C ../user clean
-
-disasm: kernel
-	$(OBJDUMP) -d $(KERNEL_ELF)

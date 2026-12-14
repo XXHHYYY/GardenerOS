@@ -1,17 +1,15 @@
 #[repr(C)]
 pub struct TaskContext {
     ra: usize,
+    sp: usize,
     s: [usize; 12],
 }
-
 impl TaskContext {
-    pub fn goto_restore() -> Self {
-        extern "C" {
-            fn __restore();
-        }
-
+    pub fn zero_init() -> Self { Self { ra: 0, sp: 0, s: [0; 12] } }
+    pub fn goto_trap_return(stack_top: usize) -> Self {
         Self {
-            ra: __restore as *const () as usize,
+            ra: crate::trap::trap_return as usize,
+            sp: stack_top,
             s: [0; 12],
         }
     }

@@ -1,35 +1,14 @@
-const FD_STDOUT: usize = 1;
+use crate::mm::translated_byte_buffer;
+use crate::task::current_user_token;
 
-pub fn sys_write(
-    fd: usize,
-    buf: *const u8,
-    len: usize,
-) -> isize {
-    if fd != FD_STDOUT {
-        return -1;
-    }
-
-    if len == 0 {
-        return 0;
-    }
-
-    let task_id = crate::task::current_task_id();
-
-    if !crate::loader::is_user_buffer(
-        task_id,
-        buf as usize,
-        len,
-    ) {
-        return -1;
-    }
-
-    let bytes = unsafe {
-        core::slice::from_raw_parts(buf, len)
+pub fn sys_write(fd: usize, ptr: *const u8, len: usize) -> isize {
+    if fd != 1 { return -1; }
+    let buffers = match translated_byte_buffer(current_user_token(), ptr, len) {
+        Some(buffers) => buffers,
+        None => return -1,
     };
-
-    for &byte in bytes {
-        crate::sbi::console_putchar(byte as usize);
+    for buffer in buffers {
+        for &byte in buffer { crate::sbi::console_putchar(byte as usize); }
     }
-
     len as isize
 }
